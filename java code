@@ -1,0 +1,223 @@
+import java.util.Scanner;
+class InvalidValueException extends Exception {
+    public InvalidValueException(String message) {
+        super(message);
+    }
+}
+abstract class Account {
+    protected double interestRate;
+    protected double amount;
+    public Account(double amount) throws InvalidValueException {
+        if (amount < 0) {
+            throw new InvalidValueException("Amount cannot be negative. Please enter non-negative values.");
+        }
+        this.amount = amount;
+    }
+    public abstract double calculateInterest() throws InvalidValueException;
+    public double getInterestRate() { return interestRate; }
+    public double getAmount() { return amount; }
+}
+class SBAccount extends Account {
+    private String accountType;
+    public SBAccount(double amount, String accountType) throws InvalidValueException {
+        super(amount);
+        if (!accountType.equalsIgnoreCase("Normal") && !accountType.equalsIgnoreCase("NRI")) {
+            throw new InvalidValueException("Invalid account type. Please enter 'Normal' or 'NRI'.");
+        }
+        this.accountType = accountType;
+        setInterestRate();
+    }
+    private void setInterestRate() {
+        if (accountType.equalsIgnoreCase("Normal")) {
+            interestRate = 4.0;
+        } else {
+            interestRate = 6.0;
+        }
+    }
+    @Override
+    public double calculateInterest() {
+        return (amount * interestRate) / 100;
+    }
+}
+class FDAccount extends Account {
+    private int noOfDays;
+    private int ageOfACHolder;
+    public FDAccount(double amount, int noOfDays, int ageOfACHolder) throws InvalidValueException {
+        super(amount);
+        if (noOfDays < 0) {
+            throw new InvalidValueException("Invalid Number of days. Please enter non-negative values.");
+        }
+        if (ageOfACHolder < 0) {
+            throw new InvalidValueException("Invalid age. Please enter non-negative values.");
+        }
+        this.noOfDays = noOfDays;
+        this.ageOfACHolder = ageOfACHolder;
+        setInterestRate();
+    }    
+    private void setInterestRate() throws InvalidValueException {
+        boolean isSeniorCitizen = ageOfACHolder >= 60;      
+        if (amount < 10000000) {
+            if (noOfDays >= 7 && noOfDays <= 14) {
+                interestRate = isSeniorCitizen ? 5.00 : 4.50;
+            } else if (noOfDays >= 15 && noOfDays <= 29) {
+                interestRate = isSeniorCitizen ? 5.25 : 4.75;
+            } else if (noOfDays >= 30 && noOfDays <= 45) {
+                interestRate = isSeniorCitizen ? 6.00 : 5.50;
+            } else if (noOfDays >= 45 && noOfDays <= 60) {
+                interestRate = isSeniorCitizen ? 7.50 : 7.00;
+            } else if (noOfDays >= 61 && noOfDays <= 184) {
+                interestRate = isSeniorCitizen ? 8.00 : 7.50;
+            } else if (noOfDays >= 185 && noOfDays <= 365) {
+                interestRate = isSeniorCitizen ? 8.50 : 8.00;
+            } else {
+                throw new InvalidValueException("Invalid number of days for FD. Please enter between 7-365 days.");
+            }
+        } else {
+            if (noOfDays >= 7 && noOfDays <= 14) {
+                interestRate = 6.50;
+            } else if (noOfDays >= 15 && noOfDays <= 29) {
+                interestRate = 6.75;
+            } else if (noOfDays >= 30 && noOfDays <= 45) {
+                interestRate = 6.75;
+            } else if (noOfDays >= 45 && noOfDays <= 60) {
+                interestRate = 8.00;
+            } else if (noOfDays >= 61 && noOfDays <= 184) {
+                interestRate = 8.50;
+            } else if (noOfDays >= 185 && noOfDays <= 365) {
+                interestRate = 10.00;
+            } else {
+                throw new InvalidValueException("Invalid number of days for FD. Please enter between 7-365 days.");
+            }
+        }
+    }
+    
+    @Override
+    public double calculateInterest() {
+        return (amount * interestRate * noOfDays) / (100 * 365);
+    }
+    public int getNoOfDays() { return noOfDays; }
+    public int getAgeOfACHolder() { return ageOfACHolder; }
+}
+class RDAccount extends Account {
+    private int noOfMonths;
+    private double monthlyAmount;
+    public RDAccount(double monthlyAmount, int noOfMonths, int ageOfACHolder) throws InvalidValueException {
+        super(monthlyAmount * noOfMonths); // Total amount
+        this.monthlyAmount = monthlyAmount;
+        if (noOfMonths < 0) {
+            throw new InvalidValueException("Invalid number of months. Please enter non-negative values.");
+        }
+        if (monthlyAmount < 0) {
+            throw new InvalidValueException("Invalid monthly amount. Please enter non-negative values.");
+        }
+        if (ageOfACHolder < 0) {
+            throw new InvalidValueException("Invalid age. Please enter non-negative values.");
+        }
+        this.noOfMonths = noOfMonths;
+        setInterestRate(ageOfACHolder);
+    }   
+    private void setInterestRate(int age) throws InvalidValueException {
+        boolean isSeniorCitizen = age >= 60;   
+        switch (noOfMonths) {
+            case 6:
+                interestRate = isSeniorCitizen ? 8.00 : 7.50;
+                break;
+            case 9:
+                interestRate = isSeniorCitizen ? 8.25 : 7.75;
+                break;
+            case 12:
+                interestRate = isSeniorCitizen ? 8.50 : 8.00;
+                break;
+            case 15:
+                interestRate = isSeniorCitizen ? 8.75 : 8.25;
+                break;
+            case 18:
+                interestRate = isSeniorCitizen ? 9.00 : 8.50;
+                break;
+            case 21:
+                interestRate = isSeniorCitizen ? 9.25 : 8.75;
+                break;
+            default:
+                throw new InvalidValueException("Invalid number of months for RD. Please enter 6, 9, 12, 15, 18, or 21 months.");
+        }
+    } 
+    @Override
+    public double calculateInterest() {
+        return (amount * interestRate) / 100;
+    }
+    public int getNoOfMonths() { return noOfMonths; }
+    public double getMonthlyAmount() { return monthlyAmount; }
+}
+public class InterestCalculator {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int choice;
+        do {
+            displayMenu();
+            System.out.print("Enter your option (1..4): ");
+            choice = scanner.nextInt();
+            try {
+                switch (choice) {
+                    case 1:
+                        calculateSBInterest(scanner);
+                        break;
+                    case 2:
+                        calculateFDInterest(scanner);
+                        break;
+                    case 3:
+                        calculateRDInterest(scanner);
+                        break;
+                    case 4:
+                        System.out.println("Exiting the application. Thank you!");
+                        break;
+                    default:
+                        System.out.println("Invalid option. Please enter 1-4.");
+                }
+            } catch (InvalidValueException e) {
+                System.out.println(e.getMessage());
+            } catch (Exception e) {
+                System.out.println("An error occurred: " + e.getMessage());
+            }
+            System.out.println();
+        } while (choice != 4);
+        scanner.close();
+    }
+    private static void displayMenu() {
+        System.out.println("MAIN_MENU");
+        System.out.println("---");
+        System.out.println("1. Interest Calculator - SB");
+        System.out.println("2. Interest Calculator - FD");
+        System.out.println("3. Interest Calculator - RD");
+        System.out.println("4. Exit");
+    }
+    private static void calculateSBInterest(Scanner scanner) throws InvalidValueException {
+        System.out.print("Enter the Average amount in your account: ");
+        double amount = scanner.nextDouble();
+        System.out.print("Enter account type (Normal/NRI): ");
+        String accountType = scanner.next();
+        SBAccount sbAccount = new SBAccount(amount, accountType);
+        double interest = sbAccount.calculateInterest();
+        System.out.printf("Interest gained: Rs. %.2f\n", interest);
+    }
+    private static void calculateFDInterest(Scanner scanner) throws InvalidValueException {
+        System.out.print("Enter the FD amount: ");
+        double amount = scanner.nextDouble();
+        System.out.print("Enter the number of days: ");
+        int days = scanner.nextInt();
+        System.out.print("Enter your age: ");
+        int age = scanner.nextInt();
+        FDAccount fdAccount = new FDAccount(amount, days, age);
+        double interest = fdAccount.calculateInterest();
+        System.out.printf("Interest gained is: Rs. %.2f\n", interest);
+    }
+    private static void calculateRDInterest(Scanner scanner) throws InvalidValueException {
+        System.out.print("Enter the monthly amount: ");
+        double monthlyAmount = scanner.nextDouble();
+        System.out.print("Enter the number of months: ");
+        int months = scanner.nextInt();
+        System.out.print("Enter your age: ");
+        RDAccount rdAccount = new RDAccount(monthlyAmount, months, age);
+        double interest = rdAccount.calculateInterest();
+        System.out.printf("Interest gained is: Rs. %.2f\n", interest);
+    }
+}
